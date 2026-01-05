@@ -37,9 +37,9 @@ class AzureAuthManager: NSObject, ObservableObject, ASWebAuthenticationPresentat
             self.redirectUri = config["RedirectUri"] ?? ""
         } else {
             // Fallback values for development
-            self.clientId = "YOUR_CLIENT_ID"
-            self.tenantId = "YOUR_TENANT_ID"
-            self.redirectUri = "msauth.YOUR_BUNDLE_ID://auth"
+            self.clientId = "a5c06fbd-0c5b-4d33-916e-0062e49ca601"
+            self.tenantId = "e0f08fd5-db36-486c-abf8-b510fd977634"
+            self.redirectUri = "msauth.com.hungrytravelingfamily.Azure-Browser://auth"
         }
         
         super.init()
