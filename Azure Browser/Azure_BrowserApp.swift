@@ -8,7 +8,7 @@
 import SwiftUI
 
 @main
-struct Azure_BrowserApp: App {
+struct AzureBrowserApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
