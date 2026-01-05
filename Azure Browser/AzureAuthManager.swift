@@ -21,13 +21,29 @@ class AzureAuthManager: NSObject, ObservableObject, ASWebAuthenticationPresentat
     private var authSession: ASWebAuthenticationSession?
     
     // Azure AD Configuration
-    // Replace these with your actual Azure AD app registration values
-    private let clientId = "a5c06fbd-0c5b-4d33-916e-0062e49ca601" // From Azure AD App Registration
-    private let tenantId = "e0f08fd5-db36-486c-abf8-b510fd977634" // Your Azure AD Tenant ID (or "common" for multi-tenant)
-    private let redirectUri = "msauth.com.hungrytravelingfamily.Azure-Browser://auth" // Must match what's registered in Azure
+    private let clientId: String
+    private let tenantId: String
+    private let redirectUri: String
     
     // Azure Management API scope
     private let scope = "https://management.azure.com/.default"
+    
+    override init() {
+        // Load configuration from plist
+        if let path = Bundle.main.path(forResource: "AzureConfig", ofType: "plist"),
+           let config = NSDictionary(contentsOfFile: path) as? [String: String] {
+            self.clientId = config["ClientId"] ?? ""
+            self.tenantId = config["TenantId"] ?? ""
+            self.redirectUri = config["RedirectUri"] ?? ""
+        } else {
+            // Fallback values for development
+            self.clientId = "YOUR_CLIENT_ID"
+            self.tenantId = "YOUR_TENANT_ID"
+            self.redirectUri = "msauth.YOUR_BUNDLE_ID://auth"
+        }
+        
+        super.init()
+    }
     
     func signIn() async {
         // Build the authorization URL
@@ -155,24 +171,9 @@ class AzureAuthManager: NSObject, ObservableObject, ASWebAuthenticationPresentat
         do {
             let (data, response) = try await URLSession.shared.data(for: request)
             
-            guard let httpResponse = response as? HTTPURLResponse else {
-                errorMessage = "Invalid response from server"
-                return
-            }
-            
-            // Log the response for debugging
-            print("Token exchange status code: \(httpResponse.statusCode)")
-            if let responseString = String(data: data, encoding: .utf8) {
-                print("Token exchange response: \(responseString)")
-            }
-            
-            if httpResponse.statusCode != 200 {
-                // Try to parse error response
-                if let errorResponse = try? JSONDecoder().decode(AzureErrorResponse.self, from: data) {
-                    errorMessage = "Token exchange failed: \(errorResponse.error) - \(errorResponse.errorDescription ?? "")"
-                } else {
-                    errorMessage = "Token exchange failed with status \(httpResponse.statusCode)"
-                }
+            guard let httpResponse = response as? HTTPURLResponse,
+                  httpResponse.statusCode == 200 else {
+                errorMessage = "Token exchange failed"
                 return
             }
             
@@ -233,24 +234,6 @@ struct TokenResponse: Codable {
         case expiresIn = "expires_in"
         case scope
         case refreshToken = "refresh_token"
-    }
-}
-// MARK: - Azure Error Response Model
-struct AzureErrorResponse: Codable {
-    let error: String
-    let errorDescription: String?
-    let errorCodes: [Int]?
-    let timestamp: String?
-    let traceId: String?
-    let correlationId: String?
-    
-    enum CodingKeys: String, CodingKey {
-        case error
-        case errorDescription = "error_description"
-        case errorCodes = "error_codes"
-        case timestamp
-        case traceId = "trace_id"
-        case correlationId = "correlation_id"
     }
 }
 
